@@ -19,23 +19,14 @@ foreach ($servicios as $s) {
     $servicioPorId[(string)$s['id_servicio']] = $s;
 }
 $tipoSel = isset($servicioPorId[$selServicio]) ? \App\Models\Servicio::tipoTratamiento($servicioPorId[$selServicio]) : 'facial';
-$preguntasZona = [
-    'axilas'  => ['axilas_desodorante' => '¿Usas desodorante o antitranspirante?', 'axilas_irritacion' => '¿Tienes irritación en las axilas?'],
-    'piernas' => ['piernas_exfoliacion' => '¿Exfolias la zona regularmente?', 'piernas_reseca' => '¿Sientes la piel reseca?'],
-    'brazos'  => ['brazos_exfoliacion' => '¿Exfolias la zona regularmente?', 'brazos_reseca' => '¿Sientes la piel reseca?'],
-    'rostro'  => ['rostro_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'rostro_sensible' => '¿Tu rostro es sensible?'],
-    'bozo'    => ['bozo_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'bozo_sensible' => '¿La zona es sensible?'],
-    'cejas'   => ['cejas_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'cejas_sensible' => '¿La zona es sensible?'],
-    'pies'    => ['pies_hongos' => '¿Tienes hongos en los pies?', 'pies_heridas' => '¿Tienes heridas o grietas?'],
-    'otras'   => ['otras_sensibilidad' => '¿La zona es sensible?'],
-];
+$preguntasZona = \App\Models\Servicio::mapaPreguntasZona();
 ?>
 
 <div class="page-head">
     <div class="container">
         <span class="eyebrow">Reserva en línea</span>
         <h1>Agenda tu cita</h1>
-        <p>Elige tratamiento, sucursal, una hora disponible y cuéntanos sobre tu piel.</p>
+        <p>Elige tu tratamiento, busca un horario disponible y cuéntanos lo necesario para atenderte mejor.</p>
     </div>
 </div>
 
@@ -43,6 +34,21 @@ $preguntasZona = [
     <div class="container">
         <p style="margin-bottom:1.2rem"><?= enlace_volver('panel', [], 'Volver a mi panel') ?></p>
         <?php $paso = 1; require __DIR__ . '/_stepper.php'; ?>
+
+        <div class="reserva-guide" aria-label="Cómo funciona la reserva">
+            <div class="reserva-guide-item">
+                <span class="reserva-guide-ico"><?= icon('sparkle', 20) ?></span>
+                <div><b>1. Elige el servicio</b><small>Selecciona el tratamiento que deseas.</small></div>
+            </div>
+            <div class="reserva-guide-item">
+                <span class="reserva-guide-ico"><?= icon('calendar', 20) ?></span>
+                <div><b>2. Busca horario</b><small>Escoge sucursal, fecha y una hora libre.</small></div>
+            </div>
+            <div class="reserva-guide-item">
+                <span class="reserva-guide-ico"><?= icon('shield', 20) ?></span>
+                <div><b>3. Confirma con tranquilidad</b><small>Revisas el resumen antes de enviar la reserva.</small></div>
+            </div>
+        </div>
 
         <?php if (!empty($errores['_general'])): ?>
             <div class="alert warn"><?= e($errores['_general'][0]) ?></div>
@@ -55,7 +61,7 @@ $preguntasZona = [
                 <a class="btn btn-outline" href="<?= ruta('home') ?>">Volver al inicio</a>
             </div>
         <?php else: ?>
-        <form method="post" action="<?= ruta('reserva_nueva') ?>" class="book-layout" id="form-reserva" data-guardar>
+        <form method="post" action="<?= ruta('reserva_nueva') ?>" class="book-layout" id="form-reserva" data-guardar data-horarios-url="<?= ruta('reserva_horarios') ?>">
             <?= csrf() ?>
             <div class="form-card">
                 <div class="field">
@@ -97,39 +103,53 @@ $preguntasZona = [
                     </div>
                 </div>
 
-                <div class="field">
-                    <button class="btn btn-outline btn-sm" type="submit" name="accion" value="horarios">
-                        <?= icon('calendar', 16) ?> Actualizar horarios disponibles
+                <div class="field reserva-action-row">
+                    <button class="btn btn-outline btn-sm" type="button" id="btn-horarios">
+                        <?= icon('calendar', 16) ?> <span class="btn-horarios-texto">Ver horarios disponibles</span>
                     </button>
-                    <span class="hint">Cambia la sucursal o la fecha y pulsa este botón para recalcular la agenda. No crea la reserva.</span>
+                    <span class="hint">Cambia la sucursal o la fecha y verás los horarios disponibles aquí mismo. <b>No crea la reserva todavía.</b></span>
                 </div>
 
-                <div class="field">
-                    <span class="label">4. Horas disponibles</span>
-                    <?php if (!$horas): ?>
-                        <div class="empty" style="padding:1.5rem 1rem">
-                            <p>No hay horarios configurados para esa sucursal y fecha. Elige otra combinación o contáctanos.</p>
+                <div class="field" id="bloque-horarios">
+                    <div id="horarios-dinamico" aria-live="polite">
+                        <div class="field-head">
+                            <span class="label">4. Horas disponibles</span>
+                            <?php
+                            $libres = 0;
+                            foreach ($horas as $h) { if (!empty($h['libre'])) $libres++; }
+                            ?>
+                            <?php if ($horas): ?>
+                                <span class="pill-soft" id="horarios-conteo"><?= $libres ?> hora<?= $libres === 1 ? '' : 's' ?> libre<?= $libres === 1 ? '' : 's' ?></span>
+                            <?php endif; ?>
                         </div>
-                    <?php else: ?>
-                    <div class="slots">
-                        <?php foreach ($horas as $h): ?>
-                        <label class="slot">
-                            <input type="radio" name="hora" value="<?= e($h['hora']) ?>" <?= !$h['libre'] ? 'disabled' : '' ?> <?= $selHora === $h['hora'] ? 'checked' : '' ?>>
-                            <span><?= e($h['hora']) ?></span>
-                        </label>
-                        <?php endforeach; ?>
+                        <?php if (!$horas): ?>
+                            <div class="empty reserva-empty" id="horarios-vacio">
+                                <?= icon('calendar', 28) ?>
+                                <p><b>No hay horarios para esta fecha.</b><br>Prueba con otra fecha o sucursal.</p>
+                            </div>
+                        <?php else: ?>
+                        <div class="slots" role="radiogroup" aria-label="Horas disponibles" id="horarios-slots">
+                            <?php foreach ($horas as $h): ?>
+                            <label class="slot">
+                                <input type="radio" name="hora" value="<?= e($h['hora']) ?>" <?= !$h['libre'] ? 'disabled' : '' ?> <?= $selHora === $h['hora'] ? 'checked' : '' ?>>
+                                <span><?= e($h['hora']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
                     </div>
-                    <?php endif; ?>
-                    <?= error_campo($errores, 'hora') ?>
-                    <span class="hint">Las horas tachadas ya están ocupadas. Solo se muestran horarios dentro del horario de atención.</span>
+                    <div id="horarios-error"><?= error_campo($errores, 'hora') ?></div>
+                    <span class="hint"><?= icon('clock', 14) ?> Las horas tachadas ya están ocupadas. Al cambiar fecha o sucursal, actualiza los horarios.</span>
                 </div>
 
 
                 <div class="field">
-                    <span class="label">5. Cuéntanos sobre tu piel</span>
+                    <span class="label">5. Cuéntanos sobre tu tratamiento</span>
+                    <span class="hint">Solo te mostraremos las preguntas que correspondan al servicio elegido.</span>
                 </div>
 
                 <div id="panel-facial" class="panel-preguntas">
+                    <div class="reserva-panel-note"><?= icon('sparkle', 16) ?> <span>Preguntas para tu tratamiento facial</span></div>
                     <div class="form-grid">
                         <div class="field">
                             <label for="tipo_piel">Tipo de piel</label>
@@ -168,7 +188,8 @@ $preguntasZona = [
                     </div>
                 </div>
 
-                <div id="panel-depilacion" class="panel-preguntas">
+                <div id="panel-depilacion" class="panel-preguntas" hidden>
+                    <div class="reserva-panel-note"><?= icon('calendar', 16) ?> <span>Preguntas para tu depilación</span></div>
                     <div class="form-grid">
                         <div class="field">
                             <label for="zona">Zona a depilar</label>
@@ -248,8 +269,11 @@ $preguntasZona = [
                 </div>
             </div>
 
-            <aside class="card card-pad summary">
-                <h3 style="margin-bottom:1rem">Resumen de tu reserva</h3>
+            <aside class="card card-pad summary reserva-summary">
+                <div class="summary-top">
+                    <span class="eyebrow">Tu reserva</span>
+                    <h3 style="margin:.2rem 0 0">Resumen antes de continuar</h3>
+                </div>
                 <div class="summary-row"><span>Servicio</span><span id="res-nombre">—</span></div>
                 <div class="summary-row"><span>Duración</span><span id="res-duracion">—</span></div>
                 <div class="summary-row"><span>Precio</span><span id="res-precio"><?= bs(0) ?></span></div>
@@ -260,11 +284,20 @@ $preguntasZona = [
                     <span id="res-nota-texto">Selecciona un método de pago para ver el anticipo.</span>
                 </div>
 
-                <div id="res-productos" style="margin-bottom:1rem"></div>
+                <div class="reserva-checklist">
+                    <span class="label" style="display:block;margin-bottom:.45rem">Antes de continuar</span>
+                    <ul>
+                        <li><?= icon('check', 14) ?> Revisa servicio, fecha y hora.</li>
+                        <li><?= icon('check', 14) ?> Completa las preguntas de tu tratamiento.</li>
+                        <li><?= icon('check', 14) ?> Elige cómo pagarás el anticipo o el total.</li>
+                    </ul>
+                </div>
 
-                <button class="btn btn-primary btn-block" type="submit">Continuar</button>
+                <div id="res-productos" style="margin:1rem 0"></div>
+
+                <button class="btn btn-primary btn-block" type="submit">Continuar con mi reserva</button>
                 <p class="hint muted" style="text-align:center;margin-top:.8rem;font-size:.8rem">
-                    Si eliges efectivo, la reserva queda pendiente de pago en sucursal. Si eliges QR, deberás enviar el comprobante del anticipo.
+                    No se cobrará nada automáticamente. Si eliges QR, te pediremos el comprobante en el siguiente paso.
                 </p>
             </aside>
         </form>
@@ -274,9 +307,17 @@ $preguntasZona = [
                 <?php if ($prods): ?>
                     <span class="label" style="display:block;margin-bottom:.5rem">Productos recomendados</span>
                     <?php foreach ($prods as $p): ?>
-                        <div class="summary-row" style="font-size:.86rem">
-                            <a class="link" href="<?= ruta('producto', ['id' => $p['id']]) ?>"><?= e($p['nombre']) ?></a>
-                            <span><?= bs($p['precio']) ?></span>
+                        <?php $imgProd = trim((string)($p['imagen_url'] ?? '')); ?>
+                        <div class="summary-row" style="font-size:.86rem;align-items:center;gap:.6rem">
+                            <span style="display:flex;align-items:center;gap:.55rem;min-width:0">
+                                <?php if ($imgProd !== '' && archivo_existe($imgProd)): ?>
+                                    <img src="<?= e(url_archivo($imgProd)) ?>" alt="<?= e($p['nombre']) ?>" style="width:38px;height:38px;object-fit:cover;border-radius:8px;flex:none;border:1px solid var(--lila-claro)">
+                                <?php else: ?>
+                                    <span style="width:38px;height:38px;border-radius:8px;background:var(--lila-suave);display:grid;place-items:center;flex:none;color:var(--morado)"><?= icon('box', 16) ?></span>
+                                <?php endif; ?>
+                                <a class="link" href="<?= ruta('producto', ['id' => $p['id']]) ?>" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= e($p['nombre']) ?></a>
+                            </span>
+                            <span style="flex:none"><?= bs($p['precio']) ?></span>
                         </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -406,6 +447,127 @@ $preguntasZona = [
         actualizarResumen();
         ultimoTipo = tipo;
     }
+
+    function horaSeleccionada() {
+        var sel = document.querySelector('input[name="hora"]:checked');
+        return sel ? sel.value : '';
+    }
+
+    function renderHorarios(data) {
+        var cont = document.getElementById('horarios-dinamico');
+        var errorBox = document.getElementById('horarios-error');
+        if (!cont) return;
+        if (errorBox) errorBox.innerHTML = '';
+
+        var horas = Array.isArray(data.horas) ? data.horas : [];
+        var libres = typeof data.libres === 'number' ? data.libres : horas.filter(function (h) { return h && h.libre; }).length;
+        var horaActual = horaSeleccionada();
+        var horaServidor = data.horaSeleccionada || '';
+
+        var html = '<div class="field-head">'
+            + '<span class="label">4. Horas disponibles</span>';
+        if (horas.length) {
+            html += '<span class="pill-soft" id="horarios-conteo">' + libres + ' hora' + (libres === 1 ? '' : 's') + ' libre' + (libres === 1 ? '' : 's') + '</span>';
+        }
+        html += '</div>';
+
+        if (!horas.length) {
+            var msg = data.mensaje || 'No hay horarios para esta fecha.';
+            html += '<div class="empty reserva-empty" id="horarios-vacio">'
+                + '<p><b>' + escapeHtml(msg) + '</b><br>Prueba con otra fecha o sucursal.</p>'
+                + '</div>';
+        } else {
+            html += '<div class="slots" role="radiogroup" aria-label="Horas disponibles" id="horarios-slots">';
+            horas.forEach(function (h) {
+                var hora = String(h.hora || '');
+                var libre = !!h.libre;
+                var checked = libre && (hora === horaActual || hora === horaServidor);
+                html += '<label class="slot">'
+                    + '<input type="radio" name="hora" value="' + escapeAttr(hora) + '"' + (libre ? '' : ' disabled') + (checked ? ' checked' : '') + '>'
+                    + '<span>' + escapeHtml(hora) + '</span>'
+                    + '</label>';
+            });
+            html += '</div>';
+        }
+        cont.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+    function escapeAttr(str) { return escapeHtml(str); }
+
+    function actualizarHorarios(forzar) {
+        var form = document.getElementById('form-reserva');
+        var url = form ? form.dataset.horariosUrl : '';
+        var sucursal = document.getElementById('sucursal') || document.getElementById('id_sucursal');
+        var fecha = document.getElementById('fecha');
+        var btn = document.getElementById('btn-horarios');
+        if (!url || !sucursal || !fecha) return;
+
+        var params = new URLSearchParams();
+        params.set('sucursal', sucursal.value || '');
+        params.set('fecha', fecha.value || '');
+        params.set('hora', horaSeleccionada());
+
+        var textoBtn = btn ? btn.querySelector('.btn-horarios-texto') : null;
+        if (btn) btn.disabled = true;
+        if (textoBtn) textoBtn.textContent = 'Actualizando horarios...';
+
+        fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + params.toString(), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+        })
+        .then(function (r) {
+            var ct = (r.headers.get('content-type') || '').toLowerCase();
+            if (r.redirected || !r.ok || ct.indexOf('application/json') === -1) {
+                throw new Error('http');
+            }
+            return r.json();
+        })
+        .then(function (data) {
+            if (!data || data.ok === false) {
+                renderHorarios({ horas: [], libres: 0, mensaje: (data && data.mensaje) ? data.mensaje : 'No se pudieron cargar los horarios.' });
+                return;
+            }
+            renderHorarios(data);
+        })
+        .catch(function () {
+            renderHorarios({ horas: [], libres: 0, mensaje: 'No se pudieron cargar los horarios. Actualiza la página e intenta de nuevo.' });
+        })
+        .finally(function () {
+            if (btn) btn.disabled = false;
+            if (textoBtn) textoBtn.textContent = 'Ver horarios disponibles';
+        });
+    }
+
+    var formReserva = document.getElementById('form-reserva');
+    var btnHorarios = document.getElementById('btn-horarios');
+    if (btnHorarios) {
+        btnHorarios.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            actualizarHorarios(true);
+        });
+    }
+    if (formReserva) {
+        formReserva.addEventListener('submit', function (ev) {
+            var submitter = ev.submitter || document.activeElement;
+            if (submitter && submitter.id === 'btn-horarios') {
+                ev.preventDefault();
+                actualizarHorarios(true);
+            }
+        });
+    }
+    var sucursalSelect = document.getElementById('sucursal') || document.getElementById('id_sucursal');
+    var fechaInput = document.getElementById('fecha');
+    if (sucursalSelect) sucursalSelect.addEventListener('change', function () { actualizarHorarios(false); });
+    if (fechaInput) fechaInput.addEventListener('change', function () { actualizarHorarios(false); });
 
     document.querySelectorAll('input[name="servicio"]').forEach(function (r) {
         r.addEventListener('change', function () { refrescarPaneles(false); });

@@ -17,7 +17,7 @@ use App\Models\Sucursal;
 final class ReservaController extends Controller
 {
     private const TIPOS_PIEL = ['Normal', 'Seca', 'Grasa', 'Mixta', 'Sensible', 'No lo sé'];
-    private const OBJETIVOS = ['Hidratación', 'Acné / granitos', 'Manchas', 'Antiedad', 'Poros', 'Luminosidad', 'Cicatrices', 'Relajación'];
+    private const OBJETIVOS = ['Hidratación', 'Luminosidad', 'Antiedad', 'Control de acné', 'Manchas', 'Poros'];
     private const RESULTADOS = ['Excelente', 'Bien', 'Regular', 'No vi cambios', 'Tuve molestias'];
     private const REACCIONES = ['Ninguna', 'Enrojecimiento', 'Picazón', 'Resequedad', 'Granitos nuevos'];
     private const TIEMPOS_USO = ['Menos de 1 semana', '1 a 2 semanas', 'Más de un mes', 'No usé ninguno'];
@@ -137,9 +137,10 @@ final class ReservaController extends Controller
         foreach ($servicios as $s) {
             $productosPorServicio[(string)$s['id_servicio']] = array_map(
                 static fn (array $p): array => [
-                    'id'     => (string)$p['id_producto'],
-                    'nombre' => (string)$p['nombre_producto'],
-                    'precio' => (float)$p['precio'],
+                    'id'        => (string)$p['id_producto'],
+                    'nombre'    => (string)$p['nombre_producto'],
+                    'precio'    => (float)$p['precio'],
+                    'imagen_url'=> (string)($p['imagen_url'] ?? ''),
                 ],
                 Servicio::productosRelacionados((string)$s['id_servicio'], 3)
             );
@@ -162,6 +163,49 @@ final class ReservaController extends Controller
             'metodoSeleccionado'    => $metodoSeleccionado,
             'productosPorServicio'  => $productosPorServicio,
             'anticipoMonto'         => (float)ANTICIPO_MONTO,
+        ]);
+    }
+
+    public function horarios(): void
+    {
+        $idSucursal = $this->texto('sucursal');
+        $fecha = $this->texto('fecha');
+        $horaSeleccionada = $this->texto('hora');
+
+        if ($idSucursal === '' || Sucursal::porId($idSucursal) === null) {
+            $this->json(['ok' => false, 'mensaje' => 'Selecciona una sucursal válida.', 'horas' => []]);
+        }
+        if (!Validate::fechaValida($fecha)) {
+            $this->json(['ok' => false, 'mensaje' => 'Selecciona una fecha válida.', 'horas' => []]);
+        }
+        if ($fecha < date('Y-m-d')) {
+            $this->json(['ok' => false, 'mensaje' => 'La fecha no puede ser en el pasado.', 'horas' => []]);
+        }
+
+        $horas = $this->horariosDisponibles($idSucursal, $fecha);
+        $libres = 0;
+        foreach ($horas as $h) {
+            if (!empty($h['libre'])) {
+                $libres++;
+            }
+        }
+
+        $horaSeleccionadaLibre = false;
+        if ($horaSeleccionada !== '') {
+            foreach ($horas as $h) {
+                if (($h['hora'] ?? '') === $horaSeleccionada && !empty($h['libre'])) {
+                    $horaSeleccionadaLibre = true;
+                    break;
+                }
+            }
+        }
+
+        $this->json([
+            'ok' => true,
+            'horas' => $horas,
+            'libres' => $libres,
+            'horaSeleccionada' => $horaSeleccionadaLibre ? $horaSeleccionada : '',
+            'mensaje' => $horas === [] ? 'No hay horarios configurados para esa sucursal y fecha.' : '',
         ]);
     }
 
@@ -640,7 +684,7 @@ final class ReservaController extends Controller
             $this->validarSiNo($v, 'sensibilidad', 'Indica si tienes la piel sensible.', $r);
             $this->validarAlergias($v, $r);
 
-            foreach ($this->preguntasZona($zona) as $campo => $etiqueta) {
+            foreach (Servicio::preguntasZona($zona) as $campo => $etiqueta) {
                 $this->validarSiNo($v, $campo, $etiqueta, $r);
             }
         } else {
@@ -698,22 +742,6 @@ final class ReservaController extends Controller
             }
             $r['alergias_detalle'] = $detalle;
         }
-    }
-
-
-    private function preguntasZona(string $zona): array
-    {
-        return match ($zona) {
-            'axilas'  => ['axilas_desodorante' => '¿Usas desodorante o antitranspirante?', 'axilas_irritacion' => '¿Tienes irritación en las axilas?'],
-            'piernas' => ['piernas_exfoliacion' => '¿Exfolias la zona regularmente?', 'piernas_reseca' => '¿Sientes la piel reseca?'],
-            'brazos'  => ['brazos_exfoliacion' => '¿Exfolias la zona regularmente?', 'brazos_reseca' => '¿Sientes la piel reseca?'],
-            'rostro'  => ['rostro_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'rostro_sensible' => '¿Tu rostro es sensible?'],
-            'bozo'    => ['bozo_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'bozo_sensible' => '¿La zona es sensible?'],
-            'cejas'   => ['cejas_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'cejas_sensible' => '¿La zona es sensible?'],
-            'pies'    => ['pies_hongos' => '¿Tienes hongos en los pies?', 'pies_heridas' => '¿Tienes heridas o grietas?'],
-            'otras'   => ['otras_sensibilidad' => '¿La zona es sensible?'],
-            default   => [],
-        };
     }
 
 

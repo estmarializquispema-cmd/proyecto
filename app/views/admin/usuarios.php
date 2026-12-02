@@ -2,9 +2,14 @@
 $titulo = 'Usuarios';
 $activo = 'admin_usuarios';
 require __DIR__ . '/../layout/admin_header.php';
+$filtroRol = $filtroRol ?? '';
+$totalEmpleados = $totalEmpleados ?? 0;
+$totalAdmins = $totalAdmins ?? 0;
+$todosUsuarios = $usuarios;
 $editar = null;
 if (($_GET['editar'] ?? '') !== '') {
-    foreach ($usuarios as $u) {
+    $todosParaEditar = \App\Models\Usuario::personal();
+    foreach ($todosParaEditar as $u) {
         if ($u['id_usuario'] === $_GET['editar']) {
             $editar = $u;
             break;
@@ -15,16 +20,31 @@ if (($_GET['editar'] ?? '') !== '') {
 
 <div class="page-title">
     <div>
-        <h1>Usuarios del personal</h1>
-        <p class="muted">Administradores y empleados. Los empleados solo ven la información de su sucursal.</p>
+        <h1>Usuarios y empleados</h1>
+        <p class="muted">Consulta y administra al personal del sistema. Puedes filtrar para ver solo empleados.</p>
     </div>
     <a class="btn btn-primary" href="<?= ruta('admin_usuarios', ['nuevo' => 1]) ?>"><?= icon('plus', 18) ?> Nuevo usuario</a>
 </div>
 
+<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1.2rem">
+    <div class="kpi"><span class="ico"><?= icon('users', 22) ?></span><div><small>Personal total</small><strong><?= (int)$totalAdmins + (int)$totalEmpleados ?></strong></div></div>
+    <div class="kpi"><span class="ico"><?= icon('user', 22) ?></span><div><small>Empleados</small><strong><?= (int)$totalEmpleados ?></strong></div></div>
+    <div class="kpi"><span class="ico"><?= icon('shield', 22) ?></span><div><small>Administradores</small><strong><?= (int)$totalAdmins ?></strong></div></div>
+</div>
+
 <div class="split">
     <section class="panel">
+        <div class="panel-head" style="align-items:center;gap:1rem;flex-wrap:wrap">
+            <h3 style="margin:0">Lista del personal</h3>
+            <div class="tabs" style="margin:0">
+                <a class="tab <?= $filtroRol === '' ? 'active' : '' ?>" href="<?= ruta('admin_usuarios') ?>">Todos</a>
+                <a class="tab <?= $filtroRol === 'ROL02' ? 'active' : '' ?>" href="<?= ruta('admin_usuarios', ['rol' => 'ROL02']) ?>">Empleados</a>
+                <a class="tab <?= $filtroRol === 'ROL01' ? 'active' : '' ?>" href="<?= ruta('admin_usuarios', ['rol' => 'ROL01']) ?>">Administradores</a>
+            </div>
+        </div>
+
         <?php if (empty($usuarios)): ?>
-            <?= vacio('Aún no hay usuarios del personal. Crea el primero en el formulario lateral.', 'shield') ?>
+            <?= vacio($filtroRol === 'ROL02' ? 'No hay empleados registrados todavía.' : 'Aún no hay usuarios del personal con este filtro.', 'shield') ?>
         <?php else: ?>
         <table class="table">
             <thead><tr><th>Usuario</th><th>Rol</th><th>Correo</th><th>Sucursal</th><th>Acciones</th></tr></thead>
@@ -34,9 +54,17 @@ if (($_GET['editar'] ?? '') !== '') {
                     <td><div class="person"><span class="avatar"><?= e(mb_substr($u['nombre'], 0, 1)) ?></span><?= e(trim($u['nombre'] . ' ' . $u['ap_paterno'])) ?></div></td>
                     <td><span class="badge-st <?= $u['id_rol'] === 'ROL01' ? 'st-confirmada' : 'st-activo' ?>"><?= e($u['nombre_rol']) ?></span></td>
                     <td><?= e($u['correo'] ?: '—') ?></td>
-                    <td><?= e($u['nombre_sucursal'] ?: '—') ?></td>
+                    <td><?= e($u['nombre_sucursal'] ?: 'Sin sucursal') ?></td>
                     <td><div class="acts">
-                        <a class="ic-btn" href="<?= ruta('admin_usuarios', ['editar' => $u['id_usuario']]) ?>" aria-label="Editar"><?= icon('edit', 16) ?></a>
+                        <a class="ic-btn" href="<?= ruta('admin_usuarios', ['editar' => $u['id_usuario'], 'rol' => $filtroRol]) ?>" aria-label="Editar"><?= icon('edit', 16) ?></a>
+                        <?php if ((string)$u['id_usuario'] !== (string)\App\Core\Auth::id()): ?>
+                        <form method="post" action="<?= ruta('admin_usuarios') ?>" style="display:inline" data-confirm="¿Eliminar la cuenta de <?= e(trim($u['nombre'] . ' ' . $u['ap_paterno'])) ?>? Esta acción no se puede deshacer.">
+                            <?= csrf() ?>
+                            <input type="hidden" name="accion" value="eliminar">
+                            <input type="hidden" name="id_usuario" value="<?= e($u['id_usuario']) ?>">
+                            <button class="ic-btn danger" type="submit" aria-label="Eliminar"><?= icon('trash', 16) ?></button>
+                        </form>
+                        <?php endif; ?>
                     </div></td>
                 </tr>
             <?php endforeach; ?>

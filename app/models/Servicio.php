@@ -150,13 +150,39 @@ final class Servicio extends Model
         ];
     }
 
+    public static function preguntasZona(string $zona): array
+    {
+        return match ($zona) {
+            'axilas'  => ['axilas_desodorante' => '¿Usas desodorante o antitranspirante?', 'axilas_irritacion' => '¿Tienes irritación en las axilas?'],
+            'piernas' => ['piernas_exfoliacion' => '¿Exfolias la zona regularmente?', 'piernas_reseca' => '¿Sientes la piel reseca?'],
+            'brazos'  => ['brazos_exfoliacion' => '¿Exfolias la zona regularmente?', 'brazos_reseca' => '¿Sientes la piel reseca?'],
+            'rostro'  => ['rostro_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'rostro_sensible' => '¿Tu rostro es sensible?'],
+            'bozo'    => ['bozo_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'bozo_sensible' => '¿La zona es sensible?'],
+            'cejas'   => ['cejas_acidos' => '¿Usaste retinoides o ácidos en los últimos 7 días?', 'cejas_sensible' => '¿La zona es sensible?'],
+            'pies'    => ['pies_hongos' => '¿Tienes hongos en los pies?', 'pies_heridas' => '¿Tienes heridas o grietas?'],
+            'otras'   => ['otras_sensibilidad' => '¿La zona es sensible?'],
+            default   => [],
+        };
+    }
+
+    public static function mapaPreguntasZona(): array
+    {
+        $mapa = [];
+        foreach (array_keys(self::zonasDepilacion()) as $zona) {
+            $mapa[$zona] = self::preguntasZona($zona);
+        }
+        return $mapa;
+    }
+
 
     public static function productosRelacionados(string $idServicio, int $limite = 6): array
     {
         return self::all(
-            'SELECT p.id_producto, p.nombre_producto, p.descripcion, p.precio, p.cantidad, p.imagen_url
+            'SELECT p.id_producto, p.nombre_producto, p.descripcion, p.precio, p.cantidad, p.imagen_url,
+                    c.nombre_categoria
              FROM servicio_producto sp
              JOIN producto p ON p.id_producto = sp.id_producto
+             LEFT JOIN categoria_producto c ON c.id_categoria = p.id_categoria
              WHERE sp.id_servicio = ?
              ORDER BY sp.recomendado DESC, p.nombre_producto
              LIMIT ' . $limite,

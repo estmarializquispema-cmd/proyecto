@@ -642,3 +642,48 @@ form.enviando { opacity: .72; pointer-events: none; }
   .barra-acciones, .acciones { width: 100%; }
   .barra-acciones .btn, .acciones .btn { flex: 1 1 auto; }
 }
+
+/* Reserva - mejoras didácticas */
+.stepper-rich .st { align-items: flex-start; }
+.stepper-rich .st-text { display: flex; flex-direction: column; line-height: 1.2; }
+.stepper-rich .st-text small { font-size: .72rem; color: var(--texto-suave); font-weight: 400; margin-top: .15rem; }
+.stepper-rich .st.active .st-text small, .stepper-rich .st.done .st-text small { color: var(--morado); opacity: .8; }
+.stepper-hint { text-align: center; font-size: .82rem; margin: -.8rem 0 1.8rem; }
+.reserva-guide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0 0 2rem; }
+.reserva-guide-item { background: #fff; border: 1px solid var(--lila-claro); border-radius: var(--radio); padding: 1rem 1.1rem; display: flex; gap: .8rem; align-items: flex-start; box-shadow: var(--sombra-sm); }
+.reserva-guide-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--lila-suave); color: var(--morado); display: grid; place-items: center; flex: none; }
+.reserva-guide-item b { display: block; color: var(--morado); font-size: .92rem; margin-bottom: .15rem; }
+.reserva-guide-item small { color: var(--texto-suave); font-size: .8rem; line-height: 1.35; }
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: .35rem; }
+.pill-soft { background: var(--lila-claro); color: var(--morado); padding: .2rem .65rem; border-radius: 999px; font-size: .74rem; font-weight: 500; white-space: nowrap; }
+.reserva-empty { padding: 1.4rem 1rem; border: 1px dashed var(--lila); border-radius: var(--radio-sm); background: var(--lila-suave); }
+.reserva-empty p { margin: 0; }
+.reserva-action-row .hint b { color: var(--morado); }
+.reserva-summary .summary-top { margin-bottom: 1rem; padding-bottom: .8rem; border-bottom: 1px solid var(--lila-claro); }
+.reserva-checklist { background: var(--lila-suave); border-radius: var(--radio-sm); padding: .9rem 1rem; }
+.reserva-checklist ul { list-style: none; display: flex; flex-direction: column; gap: .45rem; }
+.reserva-checklist li { display: flex; gap: .45rem; align-items: flex-start; font-size: .82rem; color: var(--texto-suave); }
+.reserva-checklist li svg { color: var(--ok); flex: none; margin-top: .1rem; }
+.reserva-checklist li b { color: var(--morado); }
+.upload-preview { margin-top: .8rem; }
+.upload-preview img { max-width: 220px; max-height: 220px; width: 100%; object-fit: contain; border-radius: 12px; border: 1px solid var(--lila-claro); background: #fff; }
+.upload.has-preview { padding: .8rem; }
+.upload.has-preview .upload-preview { margin-top: 0; }
+.upload.has-preview .upload-preview img { max-width: 100%; max-height: 320px; width: 100%; border: 0; border-radius: 10px; }
+.reserva-next { margin-top: 1.4rem; padding: 1.2rem; background: var(--lila-suave); border-radius: var(--radio); }
+.reserva-next-grid { display: grid; gap: .8rem; }
+.reserva-next-item { display: flex; gap: .75rem; align-items: flex-start; background: #fff; border: 1px solid var(--lila-claro); border-radius: 14px; padding: .85rem .9rem; }
+.reserva-next-item b { width: 28px; height: 28px; border-radius: 50%; background: var(--lila-claro); color: var(--morado); display: grid; place-items: center; font-size: .8rem; flex: none; }
+.reserva-next-item strong { display: block; font-size: .88rem; color: var(--morado); }
+.reserva-next-item small { display: block; font-size: .78rem; color: var(--texto-suave); line-height: 1.35; margin-top: .1rem; }
+.reserva-next-item.is-current { border-color: var(--morado); box-shadow: 0 0 0 3px rgba(84,69,142,.08); }
+.reserva-next-item.is-current b, .reserva-next-item.is-done b { background: var(--morado); color: #fff; }
+.reserva-filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.reserva-panel-note { display: inline-flex; align-items: center; gap: .45rem; background: var(--lila-suave); color: var(--morado); padding: .45rem .8rem; border-radius: 999px; font-size: .8rem; font-weight: 500; margin-bottom: 1rem; }
+.reserva-panel-note svg { flex: none; }
+#horarios-dinamico .empty { margin-top: .2rem; }
+.chip input:focus-visible + span, .slot input:focus-visible + span, .opt input:focus-visible + .box, .btn:focus-visible, .tab:focus-visible, .page-link:focus-visible, .ic-btn:focus-visible, .nav-links a:focus-visible, .burger:focus-visible {
+  outline: 3px solid rgba(84,69,142,.28); outline-offset: 2px;
+}
+@media (max-width: 820px) { .reserva-guide { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .stepper-rich .st-text small { display: none; } .stepper-hint { margin-top: -.4rem; } }

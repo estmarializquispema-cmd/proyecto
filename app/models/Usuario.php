@@ -237,6 +237,20 @@ final class Usuario extends Model
             return ['id' => $id, 'creado' => $creado, 'passwordCambiada' => $cambiada];
         });
     }
+
+    public static function eliminarPersonal(string $idUsuario): bool
+    {
+        return self::transaccion(function () use ($idUsuario): bool {
+            $usuario = self::one('SELECT id_usuario, id_rol FROM usuario WHERE id_usuario = ? AND id_rol IN ("ROL01","ROL02")', [$idUsuario]);
+            if ($usuario === null) {
+                return false;
+            }
+            self::run('DELETE FROM cuenta_usuario WHERE id_usuario = ?', [$idUsuario]);
+            $stmt = self::db()->prepare('DELETE FROM usuario WHERE id_usuario = ? AND id_rol IN ("ROL01","ROL02")');
+            $stmt->execute([$idUsuario]);
+            return $stmt->rowCount() > 0;
+        });
+    }
     public static function crearOReiniciarAdmin(string $correo, string $nombre, string $apPaterno, string $password): array
     {
         $existe = self::one('SELECT id_usuario FROM cuenta_usuario WHERE correo = ?', [$correo]);

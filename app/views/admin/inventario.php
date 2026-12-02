@@ -33,7 +33,14 @@ $editar = $editar ?? null;
             <tbody>
             <?php foreach ($productos as $p): $bajo = (int)$p['cantidad'] <= 3; ?>
                 <tr>
-                    <td><div class="person"><span class="cart-thumb" style="width:40px;height:40px;border-radius:10px"><?= frasco() ?></span><b><?= e($p['nombre_producto']) ?></b>
+                    <td><div class="person"><span class="cart-thumb" style="width:40px;height:40px;border-radius:10px;overflow:hidden;display:grid;place-items:center">
+                        <?php $imgProd = trim((string)($p['imagen_url'] ?? '')); ?>
+                        <?php if ($imgProd !== '' && archivo_existe($imgProd)): ?>
+                            <img src="<?= e(url_archivo($imgProd)) ?>" alt="<?= e($p['nombre_producto']) ?>" style="width:100%;height:100%;object-fit:cover">
+                        <?php else: ?>
+                            <?= frasco() ?>
+                        <?php endif; ?>
+                    </span><b><?= e($p['nombre_producto']) ?></b>
                         <?php if (isset($p['activo']) && (int)$p['activo'] === 0): ?><span class="badge-st st-cancelada" style="margin-left:.4rem">Inactivo</span><?php endif; ?>
                     </div></td>
                     <td><?= e($p['nombre_categoria'] ?? 'Sin categoría') ?></td>

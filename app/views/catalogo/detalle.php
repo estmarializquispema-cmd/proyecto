@@ -18,8 +18,9 @@ require __DIR__ . '/../layout/header.php';
         <div style="display:grid;grid-template-columns:minmax(240px,380px) 1fr;gap:2.5rem;align-items:start" class="detalle-grid">
             <div class="card" style="padding:2rem;text-align:center">
                 <div class="producto-img" style="height:240px;width:100%;display:flex;align-items:center;justify-content:center">
-                    <?php if (!empty($producto['imagen_url']) && is_file(BASE_PATH . '/public/' . $producto['imagen_url'])): ?>
-                        <img class="ajustar" src="<?= BASE_URL . '/' . e($producto['imagen_url']) ?>" alt="<?= e($producto['nombre_producto']) ?>">
+                    <?php $imgDet = trim((string)($producto['imagen_url'] ?? '')); ?>
+                    <?php if ($imgDet !== '' && archivo_existe($imgDet)): ?>
+                        <img class="ajustar" src="<?= e(url_archivo($imgDet)) ?>" alt="<?= e($producto['nombre_producto']) ?>">
                     <?php else: ?>
                         <?= frasco() ?>
                     <?php endif; ?>
@@ -58,8 +59,15 @@ require __DIR__ . '/../layout/header.php';
             </div>
             <div class="grid-4">
                 <?php foreach ($relacionados as $r): ?>
+                <?php $imgRel = trim((string)($r['imagen_url'] ?? '')); ?>
                 <article class="card">
-                    <div class="producto-img"><?= frasco() ?></div>
+                    <div class="producto-img">
+                        <?php if ($imgRel !== '' && archivo_existe($imgRel)): ?>
+                            <img src="<?= e(url_archivo($imgRel)) ?>" alt="<?= e($r['nombre_producto']) ?>" style="width:100%;height:100%;object-fit:cover">
+                        <?php else: ?>
+                            <?= frasco() ?>
+                        <?php endif; ?>
+                    </div>
                     <div class="producto-body">
                         <span class="cat"><?= e($r['nombre_categoria'] ?? '') ?></span>
                         <h3><?= e($r['nombre_producto']) ?></h3>

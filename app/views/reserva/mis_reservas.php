@@ -17,20 +17,29 @@ $reservas = $reservas ?? [];
 <section class="section" style="padding-top:2.5rem">
     <div class="container" style="max-width:920px">
         <p style="margin-bottom:1rem"><?= enlace_volver('panel', [], 'Volver a mi panel') ?></p>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.4rem;flex-wrap:wrap;gap:1rem">
-            <h2 style="font-size:1.8rem">Próximas y pasadas</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;flex-wrap:wrap;gap:1rem">
+            <div>
+                <h2 style="font-size:1.8rem;margin-bottom:.2rem">Tus citas</h2>
+                <p class="muted" style="font-size:.92rem">Aquí puedes revisar el estado, el pago y lo que falta hacer en cada reserva.</p>
+            </div>
             <a class="btn btn-primary btn-sm" href="<?= ruta('reserva_nueva') ?>"><?= icon('plus', 16) ?> Nueva reserva</a>
         </div>
 
         <?php if (!$reservas): ?>
             <div class="card card-pad">
-                <?= vacio('Aún no tienes reservas. Agenda tu primera cita.', 'calendar') ?>
+                <?= vacio('Aún no tienes reservas. Agenda tu primera cita y te guiaremos paso a paso.', 'calendar') ?>
                 <div style="text-align:center">
                     <a class="btn btn-primary" href="<?= ruta('reserva_nueva') ?>">Reservar ahora</a>
                 </div>
             </div>
         <?php else: ?>
-        <div class="card card-pad">
+        <div class="reserva-filters" id="reserva-filters">
+            <button class="tab active" type="button" data-filtro="todas">Todas</button>
+            <button class="tab" type="button" data-filtro="proximas">Próximas</button>
+            <button class="tab" type="button" data-filtro="pasadas">Pasadas</button>
+            <button class="tab" type="button" data-filtro="accion">Requieren acción</button>
+        </div>
+        <div class="card card-pad" id="lista-reservas">
             <?php foreach ($reservas as $r):
                 $idReserva = (int)$r['id_reserva'];
                 $t = strtotime((string)$r['fecha']);
@@ -41,7 +50,12 @@ $reservas = $reservas ?? [];
                     && (float)$resumen['pagado'] <= 0
                     && !in_array($estadoPago, ['por_verificar', 'anticipo_confirmado', 'parcial', 'pagado'], true);
             ?>
-            <div class="res-item">
+            <?php
+                $fechaRes = (string)$r['fecha'];
+                $esPasada = $fechaRes !== '' && $fechaRes < date('Y-m-d');
+                $requiereAccion = in_array($estadoPago, ['sin_pago', 'rechazado'], true) && !$esEfectivo;
+            ?>
+            <div class="res-item" data-fecha="<?= e($fechaRes) ?>" data-pasada="<?= $esPasada ? '1' : '0' ?>" data-accion="<?= $requiereAccion ? '1' : '0' ?>">
                 <div class="res-date">
                     <b><?= date('d', $t) ?></b>
                     <small><?= $meses[(int)date('n', $t)] ?></small>
@@ -87,5 +101,33 @@ $reservas = $reservas ?? [];
         <?php endif; ?>
     </div>
 </section>
+
+<script>
+(function () {
+    var wrap = document.getElementById('reserva-filters');
+    var lista = document.getElementById('lista-reservas');
+    if (!wrap || !lista) return;
+    var botones = wrap.querySelectorAll('[data-filtro]');
+    var items = lista.querySelectorAll('.res-item');
+    function aplicar(filtro) {
+        items.forEach(function (item) {
+            var pasada = item.getAttribute('data-pasada') === '1';
+            var accion = item.getAttribute('data-accion') === '1';
+            var visible = filtro === 'todas'
+                || (filtro === 'proximas' && !pasada)
+                || (filtro === 'pasadas' && pasada)
+                || (filtro === 'accion' && accion);
+            item.style.display = visible ? '' : 'none';
+        });
+    }
+    botones.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            botones.forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            aplicar(btn.getAttribute('data-filtro') || 'todas');
+        });
+    });
+})();
+</script>
 
 <?php require __DIR__ . '/../layout/footer.php'; ?>

@@ -38,8 +38,9 @@ require __DIR__ . '/../layout/header.php';
             <?php foreach ($productos as $p): $stock = (int)$p['cantidad']; ?>
             <article class="card">
                 <div class="producto-img">
-                    <?php if (!empty($p['imagen_url']) && is_file(BASE_PATH . '/public/' . $p['imagen_url'])): ?>
-                        <img src="<?= BASE_URL . '/' . e($p['imagen_url']) ?>" alt="<?= e($p['nombre_producto']) ?>">
+                    <?php $imgProd = trim((string)($p['imagen_url'] ?? '')); ?>
+                    <?php if ($imgProd !== '' && archivo_existe($imgProd)): ?>
+                        <img src="<?= e(url_archivo($imgProd)) ?>" alt="<?= e($p['nombre_producto']) ?>" style="width:100%;height:100%;object-fit:cover">
                     <?php else: ?>
                         <?= frasco() ?>
                     <?php endif; ?>

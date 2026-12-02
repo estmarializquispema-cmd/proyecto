@@ -56,7 +56,7 @@ $rolTexto = ($u['id_rol'] ?? '') === 'ROL01' ? 'Administrador' : 'Personal';
 
         <?php if ($esAdmin): ?>
         <div class="grp">Administración</div>
-        <?= item_menu('admin_usuarios', 'shield', 'Usuarios', $activo) ?>
+        <?= item_menu('admin_usuarios', 'users', 'Usuarios y personal', $activo) ?>
         <?= item_menu('admin_sucursales', 'pin', 'Sucursales', $activo) ?>
         <?= item_menu('admin_config', 'settings', 'Configuración', $activo) ?>
         <?= item_menu('admin_auditorias', 'history', 'Auditorías', $activo) ?>

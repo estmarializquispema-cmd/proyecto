@@ -37,14 +37,11 @@ require __DIR__ . '/../layout/header.php';
 
             <?php foreach ($items as $i):
                 $img = trim((string)($i['imagen_url'] ?? ''));
-                $imgRel = ltrim(str_replace('\\', '/', $img), '/');
-                $imgRel = preg_replace('#^public/#', '', $imgRel);
-                $tieneImg = $img !== '' && (preg_match('#^https?://#i', $img) || is_file(BASE_PATH . '/public/' . $imgRel));
-                $src = preg_match('#^https?://#i', $img) ? $img : url_archivo($imgRel);
+                $src = ($img !== '' && archivo_existe($img)) ? url_archivo($img) : '';
             ?>
             <div class="cart-item">
                 <div class="cart-thumb">
-                    <?php if ($tieneImg): ?>
+                    <?php if ($src !== ''): ?>
                         <img src="<?= e($src) ?>" alt="<?= e($i['nombre']) ?>" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">
                     <?php else: ?>
                         <?= frasco() ?>

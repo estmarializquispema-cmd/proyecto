@@ -63,7 +63,21 @@ $cuadra = $itemsConError === 0 && abs(round($sumaSubtotales, 2) - (float)($resum
 <section class="section" style="padding-top:2.5rem">
     <div class="container">
         <p style="margin-bottom:1.2rem"><?= enlace_volver('mis_reservas', [], 'Volver a mis reservas') ?></p>
-        <?php $paso = 3; require __DIR__ . '/_stepper.php'; ?>
+        <?php
+        $paso = 3;
+        $pasos_reserva = $esEfectivo
+            ? [
+                ['titulo' => 'Elige tu cita', 'desc' => 'Servicio, fecha y horario'],
+                ['titulo' => 'Pago en sucursal', 'desc' => 'Pagarás el día de tu cita'],
+                ['titulo' => 'Reserva registrada', 'desc' => 'Detalle de tu cita'],
+            ]
+            : [
+                ['titulo' => 'Elige tu cita', 'desc' => 'Servicio, fecha y horario'],
+                ['titulo' => 'Confirma el anticipo', 'desc' => 'Comprobante enviado'],
+                ['titulo' => 'Reserva registrada', 'desc' => 'Detalle de tu cita'],
+            ];
+        require __DIR__ . '/_stepper.php';
+        ?>
 
         <div class="recibo">
             <div class="recibo-head">
@@ -107,6 +121,8 @@ $cuadra = $itemsConError === 0 && abs(round($sumaSubtotales, 2) - (float)($resum
                     <span><?= e($notaPago) ?></span>
                 </div>
 
+
+
                 <?php if (!$cuadra): ?>
                     <div class="alert warn" style="margin-top:1rem">
                         <?= icon('shield', 18) ?>
@@ -123,33 +139,14 @@ $cuadra = $itemsConError === 0 && abs(round($sumaSubtotales, 2) - (float)($resum
                 <?php endif; ?>
 
                 <?php if (!empty($comprobanteEnBd) || (!empty($reserva['comprobante']) && archivo_existe($reserva['comprobante']))): ?>
-                    <p class="hint" style="text-align:center;font-size:.85rem">
+                    <p class="hint no-print" style="text-align:center;font-size:.85rem">
                         <a class="link" href="<?= e(ruta('comprobante_pago', ['id' => $idReserva])) ?>" target="_blank">Ver comprobante enviado</a>
                     </p>
                 <?php elseif (!empty($reserva['comprobante'])): ?>
-                    <p class="hint muted" style="text-align:center;font-size:.85rem">Comprobante registrado.</p>
+                    <p class="hint muted no-print" style="text-align:center;font-size:.85rem">Comprobante registrado.</p>
                 <?php endif; ?>
 
-                <?php if (!empty($respuestas)): ?>
-                <div style="margin-top:1.6rem">
-                    <h3 style="font-size:1.15rem;margin-bottom:.8rem">Información de tu tratamiento</h3>
-                    <div class="recibo-grid">
-                        <?php if ($tipoTratamiento === 'depilacion'): ?>
-                            <div><small>Zona</small><span><?= e($zonaTratamiento ?: '—') ?></span></div>
-                            <div><small>Depilación previa</small><span><?= e(ucfirst((string)($respuestas['depil_previa'] ?? '—'))) ?></span></div>
-                            <div><small>Piel sensible</small><span><?= e(ucfirst((string)($respuestas['sensibilidad'] ?? '—'))) ?></span></div>
-                        <?php else: ?>
-                            <div><small>Tipo de piel</small><span><?= e($respuestas['tipo_piel'] ?? '—') ?></span></div>
-                            <div><small>Objetivos</small><span><?= e(implode(', ', (array)($respuestas['objetivos'] ?? []))) ?: '—' ?></span></div>
-                            <div><small>Tratamiento facial previo</small><span><?= e(ucfirst((string)($respuestas['tratamiento_previo'] ?? '—'))) ?><?= !empty($respuestas['tratamiento_previo_detalle']) ? ' · ' . e($respuestas['tratamiento_previo_detalle']) : '' ?></span></div>
-                        <?php endif; ?>
-                        <div><small>Alergias</small><span><?= ($respuestas['alergias'] ?? 'no') === 'si' ? e($respuestas['alergias_detalle'] ?? 'Sí') : 'Ninguna' ?></span></div>
-                        <?php if (!empty($respuestas['observaciones'])): ?>
-                            <div style="grid-column:1 / -1"><small>Observaciones</small><span><?= e($respuestas['observaciones']) ?></span></div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-                <?php endif; ?>
+
 
                 <p class="recibo-note">
                     Este documento es un comprobante de reserva y no reemplaza a una factura.<br>
@@ -184,10 +181,17 @@ $cuadra = $itemsConError === 0 && abs(round($sumaSubtotales, 2) - (float)($resum
             </div>
             <div class="grid-4">
                 <?php foreach ($recomendados as $r): ?>
+                <?php $imgRec = trim((string)($r['imagen_url'] ?? '')); ?>
                 <article class="card">
-                    <div class="producto-img"><?= frasco() ?></div>
+                    <div class="producto-img">
+                        <?php if ($imgRec !== '' && archivo_existe($imgRec)): ?>
+                            <img src="<?= e(url_archivo($imgRec)) ?>" alt="<?= e($r['nombre_producto'] ?? 'Producto') ?>" style="width:100%;height:100%;object-fit:cover">
+                        <?php else: ?>
+                            <?= frasco() ?>
+                        <?php endif; ?>
+                    </div>
                     <div class="producto-body">
-                        <span class="cat"><?= e($r['nombre_categoria'] ?? '') ?></span>
+                        <span class="cat"><?= e($r['nombre_categoria'] ?? 'Producto recomendado') ?></span>
                         <h3><?= e($r['nombre_producto']) ?></h3>
                         <div class="producto-foot">
                             <span class="precio-lg"><?= bs($r['precio']) ?></span>
@@ -202,4 +206,10 @@ $cuadra = $itemsConError === 0 && abs(round($sumaSubtotales, 2) - (float)($resum
     </div>
 </section>
 
+<style>
+@media print {
+    .no-print, .reserva-filters, .nav, .footer, .page-head, .stepper, .stepper-hint { display: none !important; }
+    .section { padding-top: 0 !important; }
+}
+</style>
 <?php require __DIR__ . '/../layout/footer.php'; ?>

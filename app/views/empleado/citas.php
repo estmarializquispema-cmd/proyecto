@@ -155,6 +155,15 @@ $filtros = ['fecha' => $fecha ?? '', 'estado' => $estado ?? '', 'cliente' => $id
                     <label>Hora *</label>
                     <input class="input" type="time" name="hora" required>
                 </div>
+                <div class="field">
+                    <label>Método de pago</label>
+                    <select class="input" name="id_metodoPago">
+                        <option value="">Seleccionar...</option>
+                        <?php foreach (($metodos ?? []) as $mp): ?>
+                            <option value="<?= e($mp['id_metodoPago']) ?>"><?= e($mp['nombre_metodoPago']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
             </div>
             <div class="field">
                 <label>Horarios disponibles <small class="muted">(según el horario de la sucursal)</small></label>

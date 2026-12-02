@@ -101,13 +101,28 @@ final class AdminSistemaController extends Controller
     public function usuarios(): void
     {
         if ($this->esPost()) {
-            $this->guardarUsuario();
+            $accion = $this->postTexto('accion', 'guardar');
+            if ($accion === 'eliminar') {
+                $this->eliminarUsuario();
+            } else {
+                $this->guardarUsuario();
+            }
         }
 
-        $usuarios = Usuario::personal();
-        $sucursales = Sucursal::lista();
+        $filtroRol = $this->texto('rol');
+        if (!in_array($filtroRol, ['ROL01', 'ROL02'], true)) {
+            $filtroRol = '';
+        }
 
-        $this->vista('admin/usuarios.php', compact('usuarios', 'sucursales'));
+        $todos = Usuario::personal();
+        $usuarios = $filtroRol === ''
+            ? $todos
+            : array_values(array_filter($todos, static fn (array $u): bool => (string)($u['id_rol'] ?? '') === $filtroRol));
+        $sucursales = Sucursal::lista();
+        $totalEmpleados = count(array_filter($todos, static fn (array $u): bool => (string)($u['id_rol'] ?? '') === 'ROL02'));
+        $totalAdmins = count(array_filter($todos, static fn (array $u): bool => (string)($u['id_rol'] ?? '') === 'ROL01'));
+
+        $this->vista('admin/usuarios.php', compact('usuarios', 'sucursales', 'filtroRol', 'totalEmpleados', 'totalAdmins'));
     }
 
     private function guardarUsuario(): void
@@ -168,6 +183,35 @@ final class AdminSistemaController extends Controller
         } catch (\Throwable $e) {
             error_log('[ADMIN-USU] ' . $e->getMessage());
             Flash::error('No se pudo guardar el usuario.');
+        }
+        $this->redirigir('admin_usuarios');
+    }
+
+    private function eliminarUsuario(): void
+    {
+        $idUsuario = $this->postTexto('id_usuario');
+        $actual = \App\Core\Auth::id();
+        if ($idUsuario === '' || $idUsuario === $actual) {
+            Flash::error($idUsuario === $actual ? 'No puedes eliminar tu propia cuenta.' : 'Selecciona un usuario válido.');
+            $this->redirigir('admin_usuarios');
+        }
+
+        $usuario = Usuario::porId($idUsuario);
+        if ($usuario === null || !in_array((string)($usuario['id_rol'] ?? ''), ['ROL01', 'ROL02'], true)) {
+            Flash::error('El usuario no existe o no se puede eliminar desde aquí.');
+            $this->redirigir('admin_usuarios');
+        }
+
+        try {
+            $ok = Usuario::eliminarPersonal($idUsuario);
+            if ($ok) {
+                Flash::ok('Cuenta eliminada correctamente.');
+            } else {
+                Flash::error('No se pudo eliminar la cuenta. Verifica que no tenga registros asociados.');
+            }
+        } catch (\Throwable $e) {
+            error_log('[ADMIN-USU-ELIMINAR] ' . $e->getMessage());
+            Flash::error('No se pudo eliminar la cuenta porque tiene registros asociados (reservas, compras u otros).');
         }
         $this->redirigir('admin_usuarios');
     }

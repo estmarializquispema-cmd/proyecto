@@ -154,14 +154,21 @@ require __DIR__ . '/../layout/header.php';
                 <p class="muted" style="grid-column:1/-1;text-align:center;padding:2rem 0">La tienda está en preparación. <a href="<?= ruta('catalogo') ?>">Ver catálogo</a>.</p>
             <?php endif; ?>
             <?php foreach (array_slice(($productos ?? []), 0, 4) as $p): ?>
+            <?php $imgHome = trim((string)($p['imagen_url'] ?? '')); ?>
             <article class="card">
-                <div class="producto-img"><?= frasco() ?></div>
+                <div class="producto-img">
+                    <?php if ($imgHome !== '' && archivo_existe($imgHome)): ?>
+                        <img src="<?= e(url_archivo($imgHome)) ?>" alt="<?= e($p['nombre_producto'] ?? 'Producto') ?>" style="width:100%;height:100%;object-fit:cover">
+                    <?php else: ?>
+                        <?= frasco() ?>
+                    <?php endif; ?>
+                </div>
                 <div class="producto-body">
-                    <span class="cat"><?= e($p['categoria']) ?></span>
+                    <span class="cat"><?= e($p['nombre_categoria'] ?? $p['categoria'] ?? 'General') ?></span>
                     <h3><?= e($p['nombre_producto']) ?></h3>
                     <div class="producto-foot">
-                        <span class="precio-lg">Bs. <?= number_format($p['precio'], 0) ?></span>
-                        <a class="btn btn-primary btn-sm" href="<?= ruta('catalogo') ?>">Ver</a>
+                        <span class="precio-lg"><?= bs($p['precio'] ?? 0) ?></span>
+                        <a class="btn btn-primary btn-sm" href="<?= ruta('producto', ['id' => $p['id_producto'] ?? '']) ?>">Ver</a>
                     </div>
                 </div>
             </article>

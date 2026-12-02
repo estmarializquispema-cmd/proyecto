@@ -44,6 +44,7 @@ return [
 
 
     'reserva_nueva'        => [ReservaController::class, 'nueva', 'cliente'],
+    'reserva_horarios'     => [ReservaController::class, 'horarios', 'cliente'],
     'reserva_pago'         => [ReservaController::class, 'pago', 'cliente'],
     'reserva_formulario'   => [ReservaController::class, 'formulario', 'cliente'],
     'reserva_seguimiento'  => [ReservaController::class, 'seguimiento', 'cliente'],

@@ -111,21 +111,67 @@ if ($metodoSel === '') {
 
                 <div class="field" style="margin-top:1.4rem">
                     <span class="label">Comprobante de pago</span>
-                    <label class="upload">
-                        <?= icon('upload', 34) ?>
-                        <b style="color:var(--morado)">Sube la captura de tu pago</b>
-                        <div class="hint">JPG, PNG o WEBP · máximo 2 MB</div>
-                        <input type="file" name="comprobante" accept="image/png,image/jpeg,image/webp">
+                    <label class="upload" id="upload-comprobante">
+                        <div id="upload-placeholder">
+                            <?= icon('upload', 34) ?>
+                            <b style="color:var(--morado)" id="upload-titulo">Sube la captura de tu pago</b>
+                            <div class="hint" id="upload-hint">JPG, PNG o WEBP · máximo 2 MB</div>
+                        </div>
+                        <div class="upload-preview" id="upload-preview" hidden></div>
+                        <input type="file" name="comprobante" id="comprobante" accept="image/png,image/jpeg,image/webp">
                     </label>
                     <?= error_campo($errores, 'comprobante') ?>
+                    <div class="reserva-checklist" style="margin-top:.8rem">
+                        <span class="label" style="display:block;margin-bottom:.35rem">Antes de enviar</span>
+                        <ul>
+                            <li><?= icon('check', 14) ?> Verifica que el monto sea <b><?= bs($anticipo) ?></b>.</li>
+                            <li><?= icon('check', 14) ?> Asegúrate de que la captura se vea clara.</li>
+                            <li><?= icon('check', 14) ?> El personal confirmará el pago manualmente.</li>
+                        </ul>
+                    </div>
                 </div>
                 <button class="btn btn-primary btn-block" type="submit" <?= $digitales ? '' : 'disabled' ?>>Enviar comprobante y continuar</button>
                 <p class="hint muted" style="text-align:center;margin-top:.8rem;font-size:.8rem">
-                    El personal verificará tu pago y confirmará tu cita. No marcaremos el pago como recibido automáticamente.
+                    Recibirás la confirmación cuando el personal verifique tu anticipo.
                 </p>
             </form>
         </div>
     </div>
 </section>
+
+<script>
+(function () {
+    var input = document.getElementById('comprobante');
+    var placeholder = document.getElementById('upload-placeholder');
+    var preview = document.getElementById('upload-preview');
+    var box = document.getElementById('upload-comprobante');
+    if (!input || !preview) return;
+    input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        if (!file) {
+            preview.hidden = true;
+            preview.innerHTML = '';
+            if (placeholder) placeholder.style.display = '';
+            if (box) box.classList.remove('has-preview');
+            return;
+        }
+        if (file.type.indexOf('image/') === 0) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                preview.hidden = false;
+                preview.innerHTML = '<img src="' + e.target.result + '" alt="Vista previa del comprobante">';
+                if (placeholder) placeholder.style.display = 'none';
+                if (box) box.classList.add('has-preview');
+            };
+            reader.readAsDataURL(file);
+        } else {
+            preview.hidden = true;
+            preview.innerHTML = '';
+            if (placeholder) placeholder.style.display = '';
+            if (box) box.classList.remove('has-preview');
+        }
+    });
+})();
+</script>
 
 <?php require __DIR__ . '/../layout/footer.php'; ?>

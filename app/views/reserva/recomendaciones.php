@@ -28,18 +28,24 @@ require __DIR__ . '/../layout/header.php';
 
         <div class="grid-3">
             <?php foreach (($recomendados ?? []) as $p): ?>
+            <?php $imgRec = trim((string)($p['imagen_url'] ?? '')); ?>
+            <?php $nombreProd = (string)($p['nombre_producto'] ?? $p['nombre'] ?? 'Producto'); ?>
             <article class="card">
                 <div class="producto-img">
-                    <?= frasco() ?>
-                    <span class="match"><?= (int)$p['afinidad'] ?>% para ti</span>
+                    <?php if ($imgRec !== '' && archivo_existe($imgRec)): ?>
+                        <img src="<?= e(url_archivo($imgRec)) ?>" alt="<?= e($nombreProd) ?>" style="width:100%;height:100%;object-fit:cover">
+                    <?php else: ?>
+                        <?= frasco() ?>
+                    <?php endif; ?>
+                    <span class="match"><?= (int)($p['afinidad'] ?? 80) ?>% para ti</span>
                 </div>
                 <div class="producto-body">
-                    <span class="cat"><?= e($p['categoria']) ?></span>
-                    <h3><?= e($p['nombre']) ?></h3>
-                    <p><?= e($p['motivo']) ?></p>
+                    <span class="cat"><?= e($p['nombre_categoria'] ?? $p['categoria'] ?? 'Producto') ?></span>
+                    <h3><?= e($nombreProd) ?></h3>
+                    <p><?= e($p['motivo'] ?? '') ?></p>
                     <div class="producto-foot">
-                        <span class="precio-lg">Bs. <?= number_format($p['precio'], 0) ?></span>
-                        <button class="btn btn-primary btn-sm"><?= icon('plus', 16) ?> Agregar</button>
+                        <span class="precio-lg"><?= bs($p['precio'] ?? 0) ?></span>
+                        <a class="btn btn-primary btn-sm" href="<?= ruta('producto', ['id' => $p['id_producto'] ?? '']) ?>"><?= icon('eye', 16) ?> Ver</a>
                     </div>
                 </div>
             </article>

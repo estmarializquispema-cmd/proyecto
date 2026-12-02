@@ -144,6 +144,7 @@ final class EmpleadoController extends Controller
         $reservas = Reserva::filtrar($fecha, $estado, $ctx['id'], 100, $idCliente);
         $clientes = Usuario::listaClientesDeSucursal($ctx['id']);
         $servicios = Servicio::todos();
+        $metodos = MetodoPago::activos();
 
         $fichaCliente = null;
         if ($idFicha > 0) {
@@ -166,6 +167,7 @@ final class EmpleadoController extends Controller
             'reservas',
             'clientes',
             'servicios',
+            'metodos',
             'fecha',
             'estado',
             'idCliente',
@@ -400,8 +402,11 @@ final class EmpleadoController extends Controller
         $fecha = $this->postTexto('fecha');
         $hora = $this->postTexto('hora');
         $notas = $this->postTexto('notas');
+        $idMetodoPago = $this->postTexto('id_metodoPago');
 
-        $v = Validate::make()->texto('notas', 'Las notas', 0, 500);
+        $v = Validate::make()
+            ->texto('notas', 'Las notas', 0, 500)
+            ->opcion('id_metodoPago', 'método de pago', array_merge([''], array_column(MetodoPago::activos(), 'id_metodoPago')), false);
         if ($v->fallido()) {
             Flash::error(implode(' ', $v->mensajes()));
             return;
@@ -444,6 +449,7 @@ final class EmpleadoController extends Controller
                     'tipo_tratamiento' => Servicio::tipoTratamiento($servicio),
                     'respuestas'       => $notas !== '' ? ['observaciones' => $notas] : [],
                     'estado'           => 'confirmada',
+                    'id_metodoPago'    => $idMetodoPago !== '' ? $idMetodoPago : null,
                 ]
             );
             if ($notas !== '') {
